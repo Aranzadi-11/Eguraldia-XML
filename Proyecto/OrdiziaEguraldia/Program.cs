@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using System.Xml.XPath;
 
 class Program
 {
@@ -70,14 +71,14 @@ class Program
 
             XDocument dokumentua = XDocument.Parse(xmlContent);
 
-            string herria = dokumentua.Root?.Element("nombre")?.Value ?? "Ordizia";
+            string herria = dokumentua.XPathSelectElement("//nombre")?.Value.Trim() ?? "Ordizia";
 
             DateTime gaur = DateTime.Today;
             string gaurAemetFormatua = gaur.ToString("yyyy-MM-dd");
 
-            XElement? gaurkoEguna = dokumentua
-                .Descendants("dia")
-                .FirstOrDefault(d => d.Attribute("fecha")?.Value == gaurAemetFormatua);
+            XElement? gaurkoEguna = dokumentua.XPathSelectElement(
+                $"//dia[@fecha={XPathLiteral(gaurAemetFormatua)}]"
+            );
 
             if (gaurkoEguna == null)
             {
@@ -173,7 +174,7 @@ class Program
     private static string LortuTenperaturaMinimoa(XElement eguna)
     {
         var tenperaturak = eguna
-            .Elements("temperatura")
+            .XPathSelectElements("temperatura")
             .Select(t => t.Value.Trim())
             .Where(v => int.TryParse(v, out _))
             .Select(int.Parse)
@@ -190,7 +191,7 @@ class Program
     private static string LortuTenperaturaMaximoa(XElement eguna)
     {
         var tenperaturak = eguna
-            .Elements("temperatura")
+            .XPathSelectElements("temperatura")
             .Select(t => t.Value.Trim())
             .Where(v => int.TryParse(v, out _))
             .Select(int.Parse)
@@ -207,7 +208,7 @@ class Program
     private static string LortuEgoeraKlimatikoNagusiaKodearekin(XElement eguna)
     {
         var kodeak = eguna
-            .Elements("estado_cielo")
+            .XPathSelectElements("estado_cielo")
             .Select((e, index) => new
             {
                 Kodea = GarbituEgoeraKodea(e.Value),
@@ -275,7 +276,7 @@ class Program
     private static double? LortuProbabilitateaZenbakiz(int ordua, XElement eguna, string elementuIzena)
     {
         XElement? elementua = eguna
-            .Elements(elementuIzena)
+            .XPathSelectElements($"{elementuIzena}[@periodo]")
             .FirstOrDefault(e =>
             {
                 string? periodo = e.Attribute("periodo")?.Value;
@@ -310,11 +311,11 @@ class Program
     private static HaizeEmaitza LortuHaizeNagusia(XElement eguna)
     {
         var haizeak = eguna
-            .Elements("viento")
+            .XPathSelectElements("viento")
             .Select((v, index) => new
             {
-                Norabidea = (v.Element("direccion")?.Value ?? "").Trim(),
-                AbiaduraTestua = (v.Element("velocidad")?.Value ?? "").Trim(),
+                Norabidea = (v.XPathSelectElement("direccion")?.Value ?? "").Trim(),
+                AbiaduraTestua = (v.XPathSelectElement("velocidad")?.Value ?? "").Trim(),
                 Index = index
             })
             .Where(v => !string.IsNullOrWhiteSpace(v.Norabidea))
@@ -423,6 +424,21 @@ class Program
         }
 
         return zenbakia.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    private static string XPathLiteral(string value)
+    {
+        if (!value.Contains("'"))
+        {
+            return $"'{value}'";
+        }
+
+        if (!value.Contains("\""))
+        {
+            return $"\"{value}\"";
+        }
+
+        return "concat('" + value.Replace("'", "',\"'\",'") + "')";
     }
 
     private class HaizeEmaitza
