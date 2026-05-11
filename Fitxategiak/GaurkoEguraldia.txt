@@ -1,0 +1,15 @@
+﻿Eguna: 11-05-2026
+Herria: Ordizia
+
+Tenperatura:
+Minimoa: 10ºC
+Maximoa: 20ºC
+
+Egoera klimatikoa: Oskarbi
+
+Euri probabilitatea: 42.5%
+Elur probabilitatea: 0%
+
+Haizea:
+Norabidea -> O
+Batezbesteko abiadura -> 9.4 Km/H
